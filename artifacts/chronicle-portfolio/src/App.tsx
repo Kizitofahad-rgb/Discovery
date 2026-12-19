@@ -1,302 +1,126 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUpRight,
   Check,
   Copy,
   Download,
+  ExternalLink,
+  Eye,
   Github,
+  LayoutGrid,
   Linkedin,
+  List,
+  Mail,
   Menu,
+  Moon,
+  Search,
+  Sun,
   Volume2,
   VolumeX,
   X,
-  Eye,
-  ShieldCheck,
-  Cpu,
-  Bot,
-  Layers,
-  Sparkles,
-  Flame,
-  GraduationCap,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  Image as ImageIcon,
 } from 'lucide-react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ErrorBoundary } from '@/components/error-boundary';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import NotFound from '@/pages/not-found';
+import { Toaster, toast } from 'sonner';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
-import { GotAstrolabeCanvas } from '@/components/GotAstrolabeCanvas';
-import { Card3D } from '@/components/Card3D';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { AmbientStudioCanvas } from '@/components/AmbientStudioCanvas';
+import { CommandPalette } from '@/components/CommandPalette';
+import { ProjectInspectorModal } from '@/components/ProjectInspectorModal';
+import { CertificateModal } from '@/components/CertificateModal';
+import { RoboticsSchematic } from '@/components/RoboticsSchematic';
+import { SmartImage } from '@/components/SmartImage';
+import { assetUrl } from '@/lib/assets';
+import {
+  capabilities,
+  certificates,
+  profile,
+  projects,
+  quickMetrics,
+  type Certificate,
+  type Project,
+  type ProjectCategory,
+} from '@/data/portfolio';
+import NotFound from '@/pages/not-found';
 
-const queryClient = new QueryClient();
-const githubUrl = 'https://github.com/Kizitofahad-rgb';
-const linkedinUrl = 'https://www.linkedin.com/in/kizito-fahad-439a793a0';
-const noorLiveUrl = 'https://noor-studio-5361.ai.studio/';
-const movieZoneLiveUrl = 'https://movie-zone-1a8i-alpha.vercel.app/home';
-const makerereLiveUrl = 'https://cs.mak.ac.ug';
-const makerereCocisUrl = 'https://cocis.mak.ac.ug';
-
-// Base URL resolution to guarantee all assets load in every deployment environment
-function getCleanBase(): string {
-  const raw = import.meta.env.BASE_URL || '/';
-  if (raw === './' || raw === '.') return '/';
-  return raw.endsWith('/') ? raw : `${raw}/`;
-}
-
-const baseUrl = getCleanBase();
-
-export function assetUrl(path: string): string {
-  if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
-    return path;
-  }
-  const clean = path.startsWith('/') ? path.slice(1) : path;
-  return `${baseUrl}${clean}`;
-}
-
-type Certificate = {
-  id: string;
-  issuer: string;
-  title: string;
-  detail: string;
-  image: string;
-  pdf: string;
-  featured?: boolean;
-  certId?: string;
-  date?: string;
-};
-
-type ProjectGalleryItem = {
-  src: string;
-  title: string;
-  caption: string;
-};
-
-type Project = {
-  id: string;
-  name: string;
-  house: string;
-  tagline: string;
-  type: string;
-  status: string;
-  tech: string;
-  image: string;
-  liveUrl?: string;
-  secondaryUrl?: string;
-  secondaryUrlLabel?: string;
-  featured?: boolean;
-  specs: string[];
-  note?: string;
-  institution?: string;
-  contributionRole?: string;
-  gallery?: ProjectGalleryItem[];
-};
-
-const certificates: Certificate[] = [
-  {
-    id: 'claude-101',
-    issuer: 'Anthropic',
-    title: 'Claude 101',
-    detail: 'Certificate of Completion · LLM Cognitive Architecture',
-    image: 'assets/certs/claude-101-thumb.png',
-    pdf: 'assets/certs/claude-101-cert.pdf',
-    featured: true,
-  },
-  {
-    id: 'ccna',
-    issuer: 'Cisco Networking Academy',
-    title: 'CCNA: Introduction to Networks',
-    detail: 'Makerere University · College of Computing and Information Sciences',
-    certId: '401ff79d-1aad-406f-9593-027ba3ad4b09',
-    date: '26 Jul 2026',
-    image: 'assets/certs/ccna-thumb.jpg',
-    pdf: 'assets/certs/ccna-cert.pdf',
-  },
-  {
-    id: 'openai',
-    issuer: 'OpenAI Academy',
-    title: 'AI Foundations',
-    detail: 'Course Completion Certificate · Neural Systems & Foundational Models',
-    certId: 'yqby21jc2l',
-    date: 'August 18, 2026',
-    image: 'assets/certs/openai-thumb.jpg',
-    pdf: 'assets/certs/openai-cert.pdf',
-  },
+const navLinks = [
+  { label: 'Overview', href: '#top' },
+  { label: 'Engineering', href: '#engineering' },
+  { label: 'Projects', href: '#projects' },
+  { label: 'Credentials', href: '#credentials' },
+  { label: 'Contact', href: '#contact' },
 ];
 
-const projects: Project[] = [
-  {
-    id: '01',
-    name: 'Makerere CS Department',
-    house: 'House of the Ivory Tower',
-    tagline: 'Official Department of Computer Science Web Platform · Makerere University (CoCIS)',
-    type: 'Participated in the engineering, UI architecture, and design of the official Makerere University Department of Computer Science web platform. Built the responsive departmental news and announcements ecosystem, graduate fellow vacancy portal, application workflow interfaces, and interconnected CoCIS university navigation.',
-    status: 'INSTITUTIONAL // SHIPPED',
-    tech: 'React / Next.js · TypeScript · Academic UI · Responsive Systems',
-    image: 'assets/projects/mak-cs-news.png',
-    liveUrl: makerereLiveUrl,
-    secondaryUrl: makerereCocisUrl,
-    secondaryUrlLabel: 'CoCIS College Portal',
-    featured: true,
-    institution: 'Makerere University · CoCIS',
-    contributionRole: 'Frontend Engineering & UI Design Contributor',
-    specs: [
-      'Department News & Announcements Hub',
-      'Graduate Fellows Vacancy Portal',
-      'Category Filters & Live Search',
-      'Application Procedure & Action Triggers',
-      'CoCIS College Navigation Ecosystem',
-      'Responsive Layout & Dark Mode Switch',
-    ],
-    note: 'Helped build and design core subsystems in the portal: the news and events index with category filtering, the detailed Graduate Fellow vacancy notices, email submission actions, and responsive layout across devices.',
-    gallery: [
-      {
-        src: 'assets/projects/mak-cs-news.png',
-        title: 'Department News & Announcement Hub',
-        caption: 'Engineered the main news feed with category pills (News, Opportunity, Event), keyword search, and featured story cards.',
-      },
-      {
-        src: 'assets/projects/mak-cs-article.png',
-        title: 'Graduate Fellows Opportunity Layout',
-        caption: 'Built the vacancy layout with PhD/Masters eligibility, role definition, and CoCIS faculty sidebar integration.',
-      },
-      {
-        src: 'assets/projects/mak-cs-application.png',
-        title: 'Emoluments, Benefits & Application Action',
-        caption: 'Designed application requirement specifications, deadline badges, and direct mail action triggers.',
-      },
-      {
-        src: 'assets/projects/mak-cs-grid.png',
-        title: 'Multi-Card Academic Story Grid',
-        caption: 'Responsive card layouts for departmental highlights, Earthshot Prize finalists, and leadership announcements.',
-      },
-      {
-        src: 'assets/projects/mak-cs-portal.png',
-        title: 'Header Navigation & University Breadcrumbs',
-        caption: 'Official Makerere crest integration, quick links to e-learning/timetables, and dark mode toggles.',
-      },
-    ],
-  },
-  {
-    id: '02',
-    name: 'Noor',
-    house: 'House of the Sanctuary',
-    tagline: 'The Quran & Mindfulness Sanctuary · Word-by-Word Tajweed & Reflections',
-    type: 'A quiet, contemplative Quran sanctuary built around word-by-word tajweed analysis, verse reflections, and daily spiritual mindfulness. Vibe coded with serene emerald themes, Al-Fatihah reader, and fluid Islamic typography.',
-    status: 'LIVE REALM',
-    tech: 'React · Tailwind · Audio Engine · PWA',
-    image: 'assets/projects/noor-preview.jpg',
-    liveUrl: noorLiveUrl,
-    featured: true,
-    specs: ['Live Deployment', 'Word-by-Word Tajweed', 'Surah & Mushaf Modes', 'Tafsir Ibn Kathir', 'Alafasy Recitations'],
-    note: 'Vibe coded for personal Quranic study, spiritual clarity, and daily peace.',
-  },
-  {
-    id: '03',
-    name: 'Movie Zone',
-    house: 'House of the Silver Screen',
-    tagline: 'Cinematic Discovery Portal & Fluid Media Curator',
-    type: 'A cinematic discovery space engineered for finding the next film worth your evening through curated graph linkages and zero-latency trailers.',
-    status: 'LIVE REALM',
-    tech: 'Web · Cinematic Graph UI · Media Streaming',
-    image: 'assets/projects/movie-zone-preview.jpg',
-    liveUrl: movieZoneLiveUrl,
-    featured: false,
-    specs: ['Curated Meta-Filter', 'Zero Latency Stream', 'Fluid Trailer Viewports'],
-    note: 'Vibe coded for personal cinematic exploration and sheer enjoyment.',
-  },
-  {
-    id: '04',
-    name: 'Smart Ride UG',
-    house: 'House of the Iron Roads',
-    tagline: 'Hyper-Local Urban Spatial Mobility System',
-    type: 'A more considered way to move around Kampala, mapping real-time local dynamics, boda-boda nodes, and contextual fares directly onto clean vector grids.',
-    status: 'IN THE FORGE',
-    tech: 'Mobile · Spatial Geocoding · Routing HUD',
-    image: 'assets/projects/smart_ride_preview_1790704919109.jpg',
-    specs: ['Offline GPS Caching', 'Kampala Node Matrix', 'Fare Estimation Engine'],
-  },
-  {
-    id: '05',
-    name: 'ILES',
-    house: 'House of the Citadel Scholars',
-    tagline: 'Human-Centered Educational Knowledge Lattice',
-    type: 'An education-focused platform exploring how university curricula and academic research can feel more human and interconnected.',
-    status: 'IN THE FORGE',
-    tech: 'Web · Knowledge Graph · Adaptive LMS',
-    image: 'assets/projects/iles_platform_preview_1790704930962.jpg',
-    specs: ['Syllabus Ingestion', 'Knowledge Tree Visualizer', 'Peer Sync Protocol'],
-  },
+const categoryFilters: { id: ProjectCategory; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'institutional', label: 'Institutional' },
+  { id: 'live', label: 'Live' },
+  { id: 'in-development', label: 'In development' },
 ];
 
-function AppShell() {
-  const [entered, setEntered] = useState(false);
+const marqueeItems = [
+  'Makerere University',
+  'Computer Science',
+  'Web Engineering',
+  'UI Architecture',
+  'Applied AI',
+  'Embedded Systems',
+  'Robotics',
+];
+
+function PortfolioHome() {
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark');
+    }
+    return true;
+  });
   const [navOpen, setNavOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [audioOn, setAudioOn] = useState(false);
-  const [activeCertificate, setActiveCertificate] = useState<Certificate | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'bento' | 'list'>('bento');
   const [inspectProject, setInspectProject] = useState<Project | null>(null);
-  const [galleryIdx, setGalleryIdx] = useState(0);
-  const [copied, setCopied] = useState(false);
-  const [notice, setNotice] = useState('');
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [inspectGalleryStart, setInspectGalleryStart] = useState(0);
+  const [activeCertificate, setActiveCertificate] = useState<Certificate | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
 
-  const openProjectInspect = (proj: Project) => {
-    setInspectProject(proj);
-    setGalleryIdx(0);
+  const openInspector = (project: Project, startIdx = 0) => {
+    setInspectGalleryStart(startIdx);
+    setInspectProject(project);
   };
 
-  // Background Audio: Auto-plays seamlessly upon entering the Chronicle
-  useEffect(() => {
-    const audio = new Audio(assetUrl('assets/cant-hold-us.mp3'));
-    audio.loop = true;
-    audio.volume = 0.55;
-    audioRef.current = audio;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  useEffect(() => {
+    const audio = new Audio(assetUrl(profile.soundtrack));
+    audio.loop = true;
+    audio.volume = 0.45;
+    audioRef.current = audio;
     return () => {
       audio.pause();
       audio.src = '';
     };
   }, []);
 
-  // Intersection Observer for royal smooth reveals
   useEffect(() => {
-    const nodes = document.querySelectorAll<HTMLElement>('.reveal');
-    const observer = new IntersectionObserver(
-      entries => entries.forEach(entry => entry.isIntersecting && entry.target.classList.add('is-visible')),
-      { threshold: 0.1 },
-    );
-    nodes.forEach(node => observer.observe(node));
-    return () => observer.disconnect();
-  }, [entered]);
-
-  // Key shortcuts
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setActiveCertificate(null);
-        setInspectProject(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const enterChronicle = () => {
-    setEntered(true);
-    const audio = audioRef.current;
-    if (audio) {
-      audio.play().then(() => {
-        setAudioOn(true);
-      }).catch(() => {
-        setAudioOn(false);
-      });
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('kf-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
     }
-  };
+  }, [isDark]);
+
+  const toggleTheme = () => setIsDark((prev) => !prev);
 
   const toggleAudio = () => {
     const audio = audioRef.current;
@@ -304,879 +128,993 @@ function AppShell() {
     if (audioOn) {
       audio.pause();
       setAudioOn(false);
+      toast('Soundtrack paused');
     } else {
-      audio.play().then(() => {
-        setAudioOn(true);
-      }).catch(() => {
-        setNotice('Sound blocked by browser policy. Tap again to grant voice.');
-      });
+      audio
+        .play()
+        .then(() => {
+          setAudioOn(true);
+          toast('Soundtrack playing');
+        })
+        .catch(() => {
+          toast.error('Audio playback was blocked by your browser.');
+        });
     }
   };
 
-  const copyGithub = async () => {
+  const copyText = async (value: string, label: string, key?: string) => {
     try {
-      await navigator.clipboard.writeText(githubUrl);
-      setCopied(true);
-      setNotice('The Citadel parchment link copied to your clipboard.');
-      window.setTimeout(() => setCopied(false), 2400);
+      await navigator.clipboard.writeText(value);
+      toast.success(label);
+      if (key) {
+        setCopiedKey(key);
+        window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+      }
     } catch {
-      setNotice('Raven delayed. Use the direct link instead.');
+      toast.error('Could not copy to clipboard.');
     }
   };
 
-  const unavailableProject = (name: string) => {
-    setNotice(`${name} is presently being forged in secret. The Citadel will announce its unveiling.`);
-    window.setTimeout(() => setNotice(''), 3600);
-  };
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return projects.filter((project) => {
+      const matchesCat = activeCategory === 'all' || project.category === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        project.name.toLowerCase().includes(q) ||
+        project.tagline.toLowerCase().includes(q) ||
+        project.summary.toLowerCase().includes(q) ||
+        project.stack.toLowerCase().includes(q) ||
+        project.categoryLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [activeCategory, searchQuery]);
+
+  const makerereProject = projects[0];
 
   return (
-    <main className="chronicle">
-      {/* 3D Game of Thrones Astrolabe & Clockwork Towers Canvas */}
-      <GotAstrolabeCanvas isPlaying={audioOn} />
+    <div id="top" className="min-h-dvh relative text-[var(--text-primary)]">
+      <AmbientStudioCanvas isDark={isDark} />
 
-      {/* Citadel Entrance Gate */}
-      <div className={`intro-gate ${entered ? 'is-hidden' : ''}`} aria-hidden={entered}>
-        <div className="intro-gate-ornament" />
-        <div className="gate-content">
-          <div className="gate-mark flex items-center justify-center gap-2">
-            <span>⚔️</span>
-            <span>HOUSE OF KIZITO FAHAD // CITADEL ARCHIVE // 2026</span>
-            <span>⚔️</span>
-          </div>
-
-          <h1 className="gate-title display-got">
-            The <span>Chronicle</span>
-          </h1>
-
-          <p className="gate-subtitle">
-            “A living record of Kizito Fahad — Computer Science scholar at Makerere University, craftsman of the digital forge, and builder of sovereign systems.”
-          </p>
-
-          <button
-            className="enter-button"
-            type="button"
-            onClick={enterChronicle}
-            data-testid="button-enter-chronicle"
+      {/* 3-Zone Top Bar Contract */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${
+          scrolled || navOpen
+            ? 'bg-[var(--bg-canvas)]/88 backdrop-blur-xl hairline-b'
+            : 'bg-transparent'
+        }`}
+      >
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+          {/* Zone 1: Single text element wordmark */}
+          <a
+            href="#top"
+            className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
           >
-            Enter The Realm <ArrowUpRight size={17} />
-          </button>
+            {profile.name}
+          </a>
 
-          <div className="mt-8 text-xs font-serif text-[#a89f89] tracking-wider uppercase">
-            Sound begins upon entry · Clockwork movement in 3D space · Scroll to survey the kingdoms
-          </div>
-        </div>
-      </div>
-
-      {/* 3-Zone Top Navigation Bar (Citadel High Seat) */}
-      <header className="topbar">
-        {/* Zone 1: Wordmark */}
-        <a href="#top" className="brand" data-testid="link-brand">
-          <span className="brand-seal"><span>KF</span></span>
-          <span className="tracking-widest">CHRONICLE</span>
-        </a>
-
-        {/* Zone 2: Navigation Links */}
-        <nav className={`nav ${navOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
-          {[
-            ['The Iron Oath', '#oath'],
-            ['Citadel Scrolls', '#scrolls'],
-            ['The Forge: Robotics', '#robotics'],
-            ['Quests & Realms', '#quests'],
-            ['Send a Raven', '#raven'],
-          ].map(([label, href]) => (
-            <a
-              href={href}
-              key={href}
-              onClick={() => setNavOpen(false)}
-              data-testid={`link-nav-${label.toLowerCase().replaceAll(' ', '-')}`}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Zone 3: Royal Sound Seal & Mobile Menu */}
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={toggleAudio}
-            className="audio-crest-btn"
-            aria-label={audioOn ? 'Silence Soundtrack' : 'Awaken Soundtrack'}
-            title={audioOn ? 'Soundtrack Playing — Tap to Silence' : 'Tap to Awaken Soundtrack'}
-            data-testid="button-toggle-audio"
+          {/* Zone 2: Concise single-line nav links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]"
           >
-            {audioOn ? (
-              <>
-                <Volume2 size={16} className="text-[#ffd875] animate-pulse" />
-                <span>Sound On</span>
-              </>
-            ) : (
-              <>
-                <VolumeX size={16} className="text-[#8e856e]" />
-                <span>Sound Off</span>
-              </>
-            )}
-          </button>
-
-          <button
-            className="mobile-menu"
-            type="button"
-            onClick={() => setNavOpen(value => !value)}
-            aria-label={navOpen ? 'Close menu' : 'Open menu'}
-            data-testid="button-mobile-menu"
-          >
-            {navOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-      </header>
-
-      <div id="top" />
-
-      {/* Hero Section */}
-      <section className="hero shell" aria-label="Introduction">
-        <div className="hero-grid">
-          <div className="reveal">
-            <div className="eyebrow-realm">
-              <span>MAKERERE CITADEL // KAMPALA, UGANDA // REALM OF 2026</span>
-            </div>
-
-            <h1 className="display-got">
-              Built by<br />
-              <em>curiosity.</em>
-            </h1>
-
-            <p className="hero-copy">
-              I’m Kizito Fahad, studying Computer Science at Makerere University. Like the clockwork astrolabes of ancient citadels, I build software that moves with precision — from web architectures to the deep frontiers of embedded systems and robotics.
-            </p>
-
-            <div className="hero-actions">
-              <a className="gold-button" href="#quests" data-testid="link-hero-quests">
-                Survey The Quests <ArrowDown size={15} />
-              </a>
-              <button
-                type="button"
-                className="outline-button border-[#e7b73d]/60 text-[#ffd875] bg-[#e7b73d]/10 hover:bg-[#e7b73d]/25 flex items-center gap-1.5 transition-all"
-                onClick={() => openProjectInspect(projects[0])}
-                data-testid="button-hero-makerere"
-              >
-                <GraduationCap size={15} className="text-[#e7b73d]" /> Makerere CS Platform
-              </button>
+            {navLinks.map((link) => (
               <a
-                className="outline-button"
-                href={noorLiveUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="link-hero-noor"
+                key={link.href}
+                href={link.href}
+                className="relative py-1 hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0 after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[1.5px] after:bg-[var(--accent)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
               >
-                <Sparkles size={14} className="text-[#e7b73d]" /> Noor Sanctuary
+                {link.label}
               </a>
-              <a
-                className="outline-button"
-                href={movieZoneLiveUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="link-hero-movie-zone"
-              >
-                <Flame size={14} className="text-[#e7b73d]" /> Movie Zone
-              </a>
-              <a
-                className="outline-button"
-                href={githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="link-hero-github"
-              >
-                <Github size={15} /> Citadel GitHub
-              </a>
-            </div>
+            ))}
+          </nav>
 
-            <div className="hero-telemetry">
-              <div className="telemetry-item">
-                <strong>05</strong>
-                <span>Active Realms</span>
-              </div>
-              <div className="telemetry-item">
-                <strong>03</strong>
-                <span>Honor Scrolls</span>
-              </div>
-              <div className="telemetry-item">
-                <strong>MAK CS</strong>
-                <span>Institutional Shipped</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="portrait-wrap reveal" style={{ transitionDelay: '140ms' }}>
-            <Card3D maxTilt={10} glowColor="rgba(231, 183, 61, 0.4)">
-              <div className="relative overflow-hidden rounded border border-[#e7b73d]/40">
-                <img
-                  className="portrait"
-                  src={assetUrl('assets/kizito.jpg')}
-                  alt="Kizito Fahad - Software Builder & Makerere CS Scholar"
-                  data-testid="img-kizito-portrait"
-                />
-                <div className="portrait-tint" />
-              </div>
-            </Card3D>
-
-            <div className="status-card">
-              <div className="micro flex items-center justify-between">
-                <span>ROYAL FORGE</span>
-                <span className="w-2 h-2 rounded-full bg-[#e7b73d] animate-ping" />
-              </div>
-              <div className="status-line">
-                <span className="text-[#a49a82]">CURRENT MASTERY</span>
-                <strong className="text-[#ffd875]">ACTIVE 90%</strong>
-              </div>
-              <div className="status-bar"><i /></div>
-              <div className="text-[12px] text-[#a49a82] mt-2 font-serif italic">
-                Focus: Embedded systems, microcontrollers & robotics.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 01 · The Iron Oath */}
-      <section className="section shell" id="oath">
-        <div className="section-header reveal">
-          <div>
-            <div className="eyebrow-realm">01 · The Iron Oath</div>
-            <h2 className="section-title display-got">Why I<br />build.</h2>
-          </div>
-          <p className="section-intro">
-            “Words are wind, but craft endures. A craftsman does not wait for orders; he builds until the realm is changed.”
-          </p>
-        </div>
-
-        <div className="oath-layout grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
-          <div className="reveal">
-            <p className="text-3xl sm:text-4xl md:text-5xl font-black uppercase leading-tight font-serif text-white">
-              “Make it <span className="text-[#e7b73d]">useful.</span><br />
-              Make it feel<br />
-              like someone <span className="text-[#ffdf79]">cared.”</span>
-            </p>
-            <p className="mt-6 text-base text-[#c4baa2] leading-relaxed max-w-lg font-prose">
-              I’m studying Computer Science at Makerere University and treating every semester as a grand forge. My favorite part of the process is the breathless gap between a raw thought in the dark and the first living person who places their hands on it.
-            </p>
-            <p className="mt-4 text-base text-[#c4baa2] leading-relaxed max-w-lg font-prose">
-              I care about the edge cases, the tactile feel of the interface, the mechanical precision under the hood, and building with relentless integrity.
-            </p>
-          </div>
-
-          <div className="reveal flex flex-col gap-4" style={{ transitionDelay: '120ms' }}>
-            <Card3D maxTilt={6} glowColor="rgba(231, 183, 61, 0.25)">
-              <div className="p-6 rounded bg-[#0d1224]/90 border border-[#e7b73d]/30 backdrop-blur-md">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded bg-[#e7b73d]/10 text-[#e7b73d] border border-[#e7b73d]/30">
-                    <Layers size={18} />
-                  </div>
-                  <h3 className="font-serif font-bold text-white text-lg tracking-wide uppercase">
-                    Web & Responsive Castles
-                  </h3>
-                </div>
-                <p className="text-sm text-[#b5aa93] leading-relaxed font-prose">
-                  Crafting resilient client architectures with React, TypeScript, and modern styling that move as smoothly as the gears of an ancient astrolabe.
-                </p>
-              </div>
-            </Card3D>
-
-            <Card3D maxTilt={6} glowColor="rgba(231, 183, 61, 0.25)">
-              <div className="p-6 rounded bg-[#0d1224]/90 border border-[#e7b73d]/30 backdrop-blur-md">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded bg-[#e7b73d]/10 text-[#e7b73d] border border-[#e7b73d]/30">
-                    <Flame size={18} />
-                  </div>
-                  <h3 className="font-serif font-bold text-white text-lg tracking-wide uppercase">
-                    Artificial Intelligence & LLMs
-                  </h3>
-                </div>
-                <p className="text-sm text-[#b5aa93] leading-relaxed font-prose">
-                  Deeply trained through OpenAI Academy and Anthropic Claude certifications — applying intelligent reasoning directly to real user workflows.
-                </p>
-              </div>
-            </Card3D>
-
-            <Card3D maxTilt={6} glowColor="rgba(231, 183, 61, 0.35)">
-              <div className="p-6 rounded bg-[#0d1224]/90 border border-[#e7b73d]/40 backdrop-blur-md">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 rounded bg-[#e7b73d]/15 text-[#ffd875] border border-[#e7b73d]/40">
-                    <GraduationCap size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-serif font-bold text-white text-lg tracking-wide uppercase">
-                      Makerere University Systems
-                    </h3>
-                    <span className="text-[10px] font-mono text-[#ffd875] uppercase tracking-wider">Department of Computer Science (CoCIS)</span>
-                  </div>
-                </div>
-                <p className="text-sm text-[#b5aa93] leading-relaxed font-prose">
-                  Participated in designing and building the official Makerere Computer Science platform, creating news & announcement architectures, graduate fellow vacancy hubs, and application workflows.
-                </p>
-              </div>
-            </Card3D>
-          </div>
-        </div>
-      </section>
-
-      {/* SPECIAL SPOTLIGHT: EMBEDDED SYSTEMS & ROBOTICS */}
-      <section className="section shell pt-0" id="robotics">
-        <div className="reveal">
-          <Card3D maxTilt={6} glowColor="rgba(231, 183, 61, 0.5)">
-            <div className="p-8 sm:p-12 rounded border border-[#e7b73d]/50 bg-gradient-to-br from-[#121933] via-[#090d1f] to-[#050711] shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_40px_rgba(231,183,61,0.15)] relative overflow-hidden">
-              <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_center,rgba(231,183,61,0.12),transparent_70%)] pointer-events-none" />
-
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
-                <div className="max-w-2xl">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="px-3 py-1 rounded text-xs font-serif tracking-widest uppercase bg-[#e7b73d]/20 text-[#ffd875] border border-[#e7b73d]/40">
-                      THE MASTER'S FRONTIER
-                    </span>
-                    <span className="text-xs font-mono text-[#a49a82]">
-                      IN THE FORGE · 2026
-                    </span>
-                  </div>
-
-                  <h3 className="text-3xl sm:text-4xl font-extrabold uppercase font-got tracking-wider text-white mb-3">
-                    Embedded Systems & <span className="text-[#e7b73d]">Robotics</span>
-                  </h3>
-
-                  <p className="text-base sm:text-lg text-[#ddd3bc] leading-relaxed font-prose">
-                    I am actively centering my deepest engineering focus and laboratory work on <strong>Embedded Systems, Microcontrollers, Hardware-Software Interfaces, and Autonomous Robotics</strong>.
-                  </p>
-
-                  <p className="text-sm text-[#a89e87] mt-3 font-prose italic">
-                    These mechanical and physical computing projects are currently undergoing rigorous assembly and stress-testing in the workshop. I will be unveiling them right here in the chronicle as they take form.
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
-                  <div className="p-4 rounded border border-[#e7b73d]/30 bg-[#050812]/80 text-center min-w-[180px]">
-                    <Bot size={28} className="text-[#e7b73d] mx-auto mb-1 animate-pulse" />
-                    <div className="text-xs font-serif uppercase tracking-widest text-[#ffd875]">Robotic Nodes</div>
-                    <div className="text-[11px] text-[#8e856e] font-mono mt-0.5">Firmware & Actuators</div>
-                  </div>
-                  <div className="p-4 rounded border border-[#e7b73d]/30 bg-[#050812]/80 text-center min-w-[180px]">
-                    <Cpu size={28} className="text-[#e7b73d] mx-auto mb-1" />
-                    <div className="text-xs font-serif uppercase tracking-widest text-[#ffd875]">Embedded Core</div>
-                    <div className="text-[11px] text-[#8e856e] font-mono mt-0.5">Low-level Architectures</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card3D>
-        </div>
-      </section>
-
-      {/* 02 · Citadel Scrolls (Certificates) */}
-      <section className="section shell" id="scrolls">
-        <div className="section-header reveal">
-          <div>
-            <div className="eyebrow-realm">02 · Scrolls of the Citadel</div>
-            <h2 className="section-title display-got">Proof of<br />Honor.</h2>
-          </div>
-          <p className="section-intro">
-            Credentials awarded by the great academies of computing, artificial intelligence, and network architecture.
-          </p>
-        </div>
-
-        <div className="certificate-grid">
-          {certificates.map((certificate, index) => (
-            <Card3D
-              key={certificate.id}
-              maxTilt={8}
-              glowColor="rgba(231, 183, 61, 0.35)"
-              className={`cert-card reveal ${certificate.featured ? 'featured' : ''}`}
-            >
-              <div className="relative overflow-hidden rounded border border-[#e7b73d]/30 bg-[#060812]">
-                <img
-                  className="cert-art w-full object-cover transition-transform duration-500 hover:scale-102"
-                  src={assetUrl(certificate.image)}
-                  alt={`${certificate.issuer} ${certificate.title} certificate parchment`}
-                  loading="eager"
-                />
-              </div>
-
-              <div className="pt-4">
-                <div className="micro text-[#e7b73d] flex items-center gap-1.5 font-serif font-bold">
-                  <ShieldCheck size={14} /> {certificate.issuer}
-                </div>
-                <h3 className="font-serif font-bold text-2xl uppercase mt-2 mb-1 text-white tracking-wide">
-                  {certificate.title}
-                </h3>
-                <p className="text-sm text-[#b5aa93] mb-2 font-prose">{certificate.detail}</p>
-                {certificate.certId && (
-                  <div className="text-[11px] font-mono text-[#8e856e] mb-3">
-                    CERT ID: {certificate.certId} {certificate.date && `· ${certificate.date}`}
-                  </div>
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveCertificate(certificate)}
-                    className="px-3 py-1.5 rounded border border-[#e7b73d]/50 text-[#ffd875] hover:bg-[#e7b73d]/15 text-[11px] font-serif uppercase tracking-widest transition-colors"
-                    data-testid={`button-view-certificate-${certificate.id}`}
-                  >
-                    Examine Scroll
-                  </button>
-                  <a
-                    href={assetUrl(certificate.pdf)}
-                    download
-                    className="px-3 py-1.5 rounded border border-white/10 text-[#dcd4be] hover:border-[#e7b73d] hover:text-[#e7b73d] text-[11px] font-serif uppercase tracking-widest transition-colors flex items-center gap-1.5"
-                    data-testid={`link-download-certificate-${certificate.id}`}
-                  >
-                    <Download size={12} /> Download PDF
-                  </a>
-                </div>
-              </div>
-            </Card3D>
-          ))}
-        </div>
-      </section>
-
-      {/* 03 · Quests & Shipped Realms */}
-      <section className="section shell" id="quests">
-        <div className="section-header reveal">
-          <div>
-            <div className="eyebrow-realm">03 · Quests & Castles</div>
-            <h2 className="section-title display-got">The Great<br />Realms.</h2>
-          </div>
-          <p className="section-intro">
-            Projects built for real-world impact and personal enjoyment. Experience live deployments directly in your browser.
-          </p>
-        </div>
-
-        <div className="project-bento">
-          {projects.map((project, idx) => (
-            <Card3D
-              key={project.id}
-              maxTilt={7}
-              glowColor="rgba(231, 183, 61, 0.35)"
-              className="project-card reveal"
-              style={{ transitionDelay: `${idx * 80}ms` }}
-            >
-              <div className="relative overflow-hidden rounded border border-[#e7b73d]/25 mb-4 group">
-                <img
-                  src={assetUrl(project.image)}
-                  alt={`${project.name} preview`}
-                  className="project-card-image transition-transform duration-700 group-hover:scale-105"
-                  loading="eager"
-                />
-                <span className="absolute top-2.5 right-2.5 text-[10px] font-serif font-bold uppercase bg-[#050812]/90 text-[#ffd875] border border-[#e7b73d]/40 px-2.5 py-1 rounded backdrop-blur-md">
-                  {project.status}
-                </span>
-                {project.gallery && (
-                  <span className="absolute bottom-2.5 left-2.5 text-[10px] font-serif font-bold uppercase bg-[#050812]/90 text-[#ffd875] border border-[#e7b73d]/40 px-2 py-0.5 rounded backdrop-blur-md flex items-center gap-1.5 shadow-md">
-                    <ImageIcon size={12} className="text-[#e7b73d]" /> {project.gallery.length} System Views
-                  </span>
-                )}
-              </div>
-
-              {project.institution && (
-                <div className="flex items-center gap-1.5 text-xs text-[#ffd875] font-serif font-bold mb-1.5 tracking-wide">
-                  <GraduationCap size={14} className="text-[#e7b73d] shrink-0" />
-                  <span>{project.institution}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between text-xs font-serif text-[#e7b73d] mb-1">
-                <span>{project.id} · {project.house}</span>
-                <span className="text-[#8e856e] font-mono">{project.tech.split('·')[0]}</span>
-              </div>
-
-              <h3 className="text-3xl font-bold font-serif uppercase tracking-wide text-white mb-2">
-                {project.name}
-              </h3>
-
-              <p className="text-base text-[#c4baa2] leading-relaxed font-prose mb-3">
-                {project.type}
-              </p>
-
-              {project.note && (
-                <div className="text-xs italic text-[#e7b73d]/90 bg-[#e7b73d]/10 border border-[#e7b73d]/20 px-3 py-1.5 rounded mb-4 font-prose">
-                  “{project.note}”
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-1.5 mb-5 mt-auto">
-                {project.specs.map((spec, sIdx) => (
-                  <span
-                    key={sIdx}
-                    className="text-[11px] font-serif tracking-wider text-[#b5aa93] bg-white/5 px-2.5 py-0.5 rounded border border-[#e7b73d]/20"
-                  >
-                    {spec}
-                  </span>
-                ))}
-              </div>
-
-              <div className="pt-3 border-t border-[#e7b73d]/20 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => openProjectInspect(project)}
-                  className="text-xs font-serif uppercase tracking-wider text-[#dcd4be] hover:text-[#e7b73d] flex items-center gap-1.5 transition-colors"
-                >
-                  <Eye size={14} /> Citadel Inspect
-                </button>
-
-                {project.liveUrl ? (
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-serif font-bold uppercase tracking-wider text-[#ffd875] hover:text-white flex items-center gap-1.5 bg-[#e7b73d]/20 hover:bg-[#e7b73d]/30 px-3 py-1.5 rounded border border-[#e7b73d]/40 transition-colors"
-                  >
-                    Enter Realm <ArrowUpRight size={13} />
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => unavailableProject(project.name)}
-                    className="text-[11px] font-serif uppercase text-[#8e856e] hover:text-[#c4baa2]"
-                  >
-                    In The Forge
-                  </button>
-                )}
-              </div>
-            </Card3D>
-          ))}
-        </div>
-      </section>
-
-      {/* 04 · Send a Raven */}
-      <section className="section shell" id="raven">
-        <div className="contact-panel reveal">
-          <div className="eyebrow-realm">04 · The Rookery // Send a Raven</div>
-          <h2 className="display-got text-white mt-4 mb-4 text-4xl sm:text-6xl font-black">
-            Have a quest<br />
-            <span className="text-[#e7b73d]">worth taking?</span>
-          </h2>
-          <p className="text-[#ddd3bc] max-w-xl text-lg leading-relaxed mb-8 font-prose">
-            For ambitious collaborations, embedded systems engineering, robotic prototypes, and challenging digital products, send your message through the Citadel’s direct channels.
-          </p>
-          <div className="contact-actions flex flex-wrap gap-4">
+          {/* Zone 3: Single primary action (plus mobile menu toggle on small screens) */}
+          <div className="flex items-center gap-2 shrink-0">
             <a
-              className="gold-button"
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="link-contact-github"
+              href="#contact"
+              className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded-xl text-sm font-medium bg-[var(--accent)] text-white dark:text-[#0c0e12] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Github size={16} /> Open GitHub Profile <ArrowUpRight size={14} />
-            </a>
-            <a
-              className="outline-button"
-              href={linkedinUrl}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="link-contact-linkedin"
-            >
-              <Linkedin size={16} /> Connect On LinkedIn <ArrowUpRight size={14} />
+              Get in touch
             </a>
             <button
-              className="outline-button"
               type="button"
-              onClick={copyGithub}
-              data-testid="button-copy-github"
+              onClick={() => setNavOpen((v) => !v)}
+              aria-label={navOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={navOpen}
+              className="md:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
             >
-              {copied ? <Check size={16} className="text-[#ffd875]" /> : <Copy size={16} />}
-              <span>{copied ? 'Raven Dispatched (Copied)' : 'Copy Profile Link'}</span>
+              {navOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-      </section>
 
-      {/* Footer */}
-      <footer className="footer shell">
-        <div className="flex items-center gap-2 font-serif font-bold">
-          <span className="text-[#e7b73d]">⚔️</span>
-          <span>HOUSE OF KIZITO FAHAD · THE CHRONICLE</span>
-        </div>
-        <span className="text-[#8e856e] font-serif text-center sm:text-left">
-          MAKERERE UNIVERSITY · EMBEDDED SYSTEMS & ROBOTICS
-        </span>
-        <a href="#top" className="hover:text-[#e7b73d] flex items-center gap-1 transition-colors font-serif" data-testid="link-back-to-top">
-          Return to High Seat <ArrowUpRight size={13} />
-        </a>
-      </footer>
-
-      {/* Toast Notification Banner */}
-      {notice && (
-        <div
-          role="status"
-          className="fixed z-50 bottom-6 left-1/2 -translate-x-1/2 bg-[#0d1224] text-[#ffd875] border border-[#e7b73d] px-6 py-3 rounded text-sm font-serif shadow-[0_0_35px_rgba(231,183,61,0.5)] animate-in fade-in slide-in-from-bottom-3 duration-200"
-          data-testid="status-notice"
-        >
-          {notice}
-        </div>
-      )}
-
-      {/* Certificate Viewer Modal */}
-      {activeCertificate && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${activeCertificate.title} certificate parchment`}
-          onMouseDown={event => event.target === event.currentTarget && setActiveCertificate(null)}
-        >
-          <div className="modal">
-            <div className="modal-head">
-              <div>
-                <div className="eyebrow-realm">{activeCertificate.issuer}</div>
-                <h3 className="text-white text-3xl font-serif font-bold uppercase mt-1 tracking-wide">
-                  {activeCertificate.title}
-                </h3>
-                <p className="text-sm text-[#b5aa93] mt-1 font-prose">{activeCertificate.detail}</p>
-                {activeCertificate.certId && (
-                  <p className="text-xs text-[#8e856e] font-mono mt-1">ID: {activeCertificate.certId}</p>
-                )}
-              </div>
+        {/* Mobile Drawer */}
+        {navOpen && (
+          <div className="md:hidden px-5 pb-5 pt-2 bg-[var(--bg-canvas)]/95 backdrop-blur-xl hairline-b">
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setNavOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-base font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
               <button
-                className="close-button"
                 type="button"
-                onClick={() => setActiveCertificate(null)}
-                aria-label="Close certificate preview"
-                data-testid="button-close-certificate"
+                onClick={() => {
+                  setNavOpen(false);
+                  setCommandOpen(true);
+                }}
+                className="mt-2 px-3 py-2.5 rounded-xl text-left text-sm font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors flex items-center gap-2"
               >
-                <X size={18} />
+                <Search className="w-4 h-4" /> Quick jump menu
+              </button>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10">
+        {/* Hero Split */}
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 sm:pt-32 pb-12 sm:pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            {/* Left column: Typography & Primary Actions */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-7 flex flex-col justify-center"
+            >
+              <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)] mb-5">
+                <span>{profile.institution}</span>
+                <span aria-hidden="true">·</span>
+                <span>{profile.location}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">{profile.year}</span>
+              </div>
+
+              <h1 className="font-display font-bold tracking-[-0.03em] leading-[1.08] text-[clamp(2.5rem,5vw,4.15rem)] text-[var(--text-primary)] headline-balance">
+                Building software with precision and{' '}
+                <span className="studio-gradient-text">curiosity.</span>
+              </h1>
+
+              <p className="mt-6 text-base sm:text-lg leading-[1.68] text-[var(--text-secondary)] max-w-[58ch]">
+                I’m Kizito Fahad, a Computer Science undergraduate at Makerere University. I design
+                and build dependable web platforms — from institutional university systems to
+                focused everyday tools — while deepening my work in embedded systems and robotics.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href="#projects"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[var(--accent)] text-white dark:text-[#0c0e12] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                >
+                  Explore projects
+                  <ArrowDown className="w-4 h-4" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => openInspector(makerereProject, 0)}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap shrink-0"
+                >
+                  Makerere CS case study
+                  <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)]" />
+                </button>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--text-muted)]">
+                <a
+                  href={profile.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <Github className="w-4 h-4" /> GitHub
+                </a>
+                <a
+                  href={profile.linkedinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <Linkedin className="w-4 h-4" /> LinkedIn
+                </a>
+                <a
+                  href={profile.makerereLiveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" /> cs.mak.ac.ug
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Right column: Matching-height visual portrait container */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-5"
+            >
+              <div className="relative h-full min-h-[380px] sm:min-h-[440px] lg:min-h-[480px] rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <SmartImage
+                  src={profile.portrait}
+                  alt="Kizito Fahad portrait"
+                  fallbackTitle={profile.name}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white">
+                  <div className="font-display text-base font-semibold tracking-tight">
+                    {profile.name}
+                  </div>
+                  <div className="text-xs text-white/80 mt-0.5">
+                    Software engineering · Embedded systems · Robotics
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Full-width Studio Metrics & Workspace Utility Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-12 pt-8 hairline-t flex flex-col lg:flex-row lg:items-center justify-between gap-8"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
+              {quickMetrics.map((metric) => (
+                <div key={metric.label}>
+                  <div className="font-display text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
+                    {metric.value}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-1">{metric.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Interactive Studio Preferences Bar */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0"
+                aria-label="Open quick search command menu"
+              >
+                <Search className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>Quick jump</span>
+                <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]">
+                  ⌘K
+                </kbd>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0"
+                aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              >
+                {isDark ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Light</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Dark</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleAudio}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0"
+                aria-label={audioOn ? 'Pause ambient soundtrack' : 'Play ambient soundtrack'}
+              >
+                {audioOn ? (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Sound on</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                    <span>Sound off</span>
+                  </>
+                )}
               </button>
             </div>
+          </motion.div>
+        </section>
 
-            <iframe
-              className="pdf-frame"
-              src={`${assetUrl(activeCertificate.pdf)}#view=FitH`}
-              title={`${activeCertificate.title} PDF preview`}
-              data-testid="iframe-certificate-preview"
-            />
-
-            <div className="flex justify-end gap-3 mt-4">
-              <a
-                className="gold-button"
-                href={assetUrl(activeCertificate.pdf)}
-                download
-                data-testid="link-modal-download-certificate"
-              >
-                <Download size={14} /> Download Citadel Parchment
-              </a>
-            </div>
+        {/* Subtle Editorial Marquee Divider */}
+        <div
+          aria-hidden="true"
+          className="overflow-hidden py-4 hairline-t hairline-b bg-[var(--bg-surface)]/45 select-none"
+        >
+          <div className="animate-studio-marquee">
+            {[...marqueeItems, ...marqueeItems, ...marqueeItems, ...marqueeItems].map(
+              (item, index) => (
+                <span
+                  key={`${item}-${index}`}
+                  className="inline-flex items-center text-xs sm:text-[13px] font-medium text-[var(--text-muted)] whitespace-nowrap"
+                >
+                  <span className="px-6">{item}</span>
+                  <span className="opacity-40">·</span>
+                </span>
+              ),
+            )}
           </div>
         </div>
-      )}
 
-      {/* Project Holo-Inspect Modal */}
-      {inspectProject && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${inspectProject.name} inspection preview`}
-          onMouseDown={event => event.target === event.currentTarget && setInspectProject(null)}
-        >
-          <div className="modal max-w-4xl max-h-[92vh] overflow-y-auto">
-            <div className="modal-head">
-              <div>
-                <div className="eyebrow-realm">
-                  {inspectProject.house} // {inspectProject.status}
-                </div>
-                {inspectProject.institution && (
-                  <div className="flex items-center gap-1.5 text-xs text-[#ffd875] font-serif font-bold mt-1">
-                    <GraduationCap size={15} className="text-[#e7b73d]" />
-                    <span>{inspectProject.institution} · {inspectProject.contributionRole || 'Core Contributor'}</span>
-                  </div>
-                )}
-                <h3 className="text-white text-3xl font-serif font-bold uppercase mt-1">
-                  {inspectProject.name}
-                </h3>
-                <p className="text-sm text-[#ffd875] mt-0.5 font-prose italic">{inspectProject.tagline}</p>
+        {/* 01. Engineering & Focus */}
+        <section id="engineering" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-20 sm:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div className="lg:col-span-5">
+              <div className="text-xs font-medium text-[var(--accent)] mb-3">
+                01. Engineering & focus
               </div>
-              <button
-                className="close-button"
-                type="button"
-                onClick={() => setInspectProject(null)}
-                aria-label="Close project preview"
-              >
-                <X size={18} />
-              </button>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-[1.15] text-[var(--text-primary)] headline-balance">
+                Make it useful. Make it feel thoughtfully built.
+              </h2>
+              <p className="mt-5 text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[46ch]">
+                Every semester at Makerere University is an opportunity to bridge theory and working
+                software. I care deeply about clarity in interfaces, edge-case reliability, and
+                understanding how systems behave from the browser down to the hardware.
+              </p>
             </div>
 
-            {/* Interactive Screenshot Gallery (if multiple views) or Single Preview */}
-            {inspectProject.gallery && inspectProject.gallery.length > 0 ? (
-              <div className="mb-5 space-y-3">
-                <div className="relative rounded overflow-hidden border border-[#e7b73d]/40 bg-[#02040a] group">
-                  <img
-                    src={assetUrl(inspectProject.gallery[galleryIdx]?.src || inspectProject.image)}
-                    alt={inspectProject.gallery[galleryIdx]?.title || inspectProject.name}
-                    className="w-full aspect-[16/10] sm:aspect-[16/9] object-contain bg-black/50"
-                    loading="eager"
-                  />
-
-                  {/* View counter pill */}
-                  <div className="absolute top-3 left-3 bg-[#050812]/90 border border-[#e7b73d]/50 text-[#ffd875] text-xs font-serif font-bold px-3 py-1 rounded backdrop-blur-md flex items-center gap-1.5">
-                    <ImageIcon size={13} />
-                    <span>View {galleryIdx + 1} of {inspectProject.gallery.length}</span>
+            <div className="lg:col-span-7 divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+              {capabilities.map((cap) => (
+                <div key={cap.index} className="py-6 sm:py-7 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-2 font-mono text-xs tabular-nums text-[var(--text-muted)] pt-1">
+                    {cap.index}
                   </div>
-
-                  {/* Navigation Chevrons */}
-                  {inspectProject.gallery.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setGalleryIdx((prev) => (prev === 0 ? inspectProject.gallery!.length - 1 : prev - 1))
-                        }
-                        className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#050812]/85 text-[#ffd875] hover:text-white border border-[#e7b73d]/40 flex items-center justify-center backdrop-blur transition-transform hover:scale-110"
-                        aria-label="Previous system view"
-                      >
-                        <ChevronLeft size={20} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setGalleryIdx((prev) => (prev === inspectProject.gallery!.length - 1 ? 0 : prev + 1))
-                        }
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#050812]/85 text-[#ffd875] hover:text-white border border-[#e7b73d]/40 flex items-center justify-center backdrop-blur transition-transform hover:scale-110"
-                        aria-label="Next system view"
-                      >
-                        <ChevronRight size={20} />
-                      </button>
-                    </>
-                  )}
+                  <div className="sm:col-span-10">
+                    <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+                      {cap.title}
+                    </h3>
+                    <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                      {cap.description}
+                    </p>
+                    <div className="mt-3 text-xs text-[var(--text-muted)]">{cap.focus}</div>
+                  </div>
                 </div>
+              ))}
+            </div>
+          </div>
 
-                {/* Active Screenshot Title & Description */}
-                {inspectProject.gallery[galleryIdx] && (
-                  <div className="p-3 bg-[#e7b73d]/10 border border-[#e7b73d]/30 rounded">
-                    <div className="text-sm font-serif font-bold text-[#ffd875] mb-1">
-                      📸 {inspectProject.gallery[galleryIdx].title}
-                    </div>
-                    <div className="text-xs text-[#ddd3bc] font-prose">
-                      {inspectProject.gallery[galleryIdx].caption}
-                    </div>
-                  </div>
-                )}
-
-                {/* Thumbnail strip */}
-                {inspectProject.gallery.length > 1 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-                    {inspectProject.gallery.map((item, gIndex) => (
-                      <button
-                        key={gIndex}
-                        type="button"
-                        onClick={() => setGalleryIdx(gIndex)}
-                        className={`relative shrink-0 w-24 h-16 rounded overflow-hidden border transition-all ${
-                          galleryIdx === gIndex
-                            ? 'border-[#ffd875] ring-2 ring-[#e7b73d]/70 scale-105'
-                            : 'border-[#e7b73d]/30 opacity-70 hover:opacity-100'
-                        }`}
-                      >
-                        <img
-                          src={assetUrl(item.src)}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] font-mono text-[#ffd875] text-center truncate px-0.5">
-                          #{gIndex + 1}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+          {/* Dedicated Embedded Systems & Robotics Spotlight */}
+          <div
+            id="robotics"
+            className="mt-16 rounded-2xl surface-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          >
+            <div className="lg:col-span-7 space-y-4">
+              <div className="text-xs font-medium text-[var(--text-muted)]">
+                Active research area · 2026
               </div>
-            ) : (
-              <div className="relative rounded overflow-hidden border border-[#e7b73d]/30 mb-5">
-                <img
-                  src={assetUrl(inspectProject.image)}
-                  alt={`${inspectProject.name} preview`}
-                  className="w-full aspect-video object-cover"
-                  loading="eager"
+              <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] headline-balance">
+                Embedded systems and robotics
+              </h3>
+              <p className="text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[58ch]">
+                Alongside full-stack web engineering, my core academic and lab focus centers on
+                microcontrollers, low-level firmware, hardware-software interfaces, and closed-loop
+                autonomous robotics. Prototypes currently in testing will be published here as they
+                reach completion.
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--text-muted)]">
+                <span>Microcontrollers</span>
+                <span aria-hidden="true">·</span>
+                <span>Firmware & RTOS</span>
+                <span aria-hidden="true">·</span>
+                <span>Sensor integration</span>
+                <span aria-hidden="true">·</span>
+                <span>Control loops</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-xl bg-[var(--bg-surface-elevated)] p-4 sm:p-5">
+              <RoboticsSchematic />
+            </div>
+          </div>
+        </section>
+
+        {/* 02. Selected Projects Studio Workspace */}
+        <section id="projects" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-24 hairline-t">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <div className="text-xs font-medium text-[var(--accent)] mb-3">
+                02. Selected projects
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] headline-balance">
+                Work across web platforms and prototypes
+              </h2>
+            </div>
+            <p className="text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-[40ch]">
+              Inspect detailed views, explore system screenshots, or launch live deployments
+              directly.
+            </p>
+          </div>
+
+          {/* Interactive Filter, Search & Layout Switch Toolbar */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+            <div
+              className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--bg-surface-elevated)] w-fit"
+              role="group"
+              aria-label="Filter projects by category"
+            >
+              {categoryFilters.map((tab) => {
+                const active = activeCategory === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveCategory(tab.id)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter projects..."
+                  aria-label="Filter projects"
+                  className="w-full h-10 pl-10 pr-3 rounded-xl text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] outline-none transition-colors"
                 />
               </div>
-            )}
 
-            <div className="space-y-4 text-[#ddd3bc] text-base font-prose">
-              <p className="leading-relaxed">{inspectProject.type}</p>
-              {inspectProject.note && (
-                <p className="text-sm italic text-[#ffd875] bg-[#e7b73d]/10 border border-[#e7b73d]/20 p-3 rounded">
-                  Note from the Craftsman: “{inspectProject.note}”
-                </p>
-              )}
-              <div>
-                <h4 className="text-xs font-serif uppercase tracking-widest text-[#a89e87] mb-2">Citadel Architecture:</h4>
-                <div className="flex flex-wrap gap-2">
-                  {inspectProject.specs.map((spec, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1 rounded bg-[#050812] text-[#ffd875] border border-[#e7b73d]/30 text-xs font-serif"
-                    >
-                      {spec}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t border-[#e7b73d]/20">
-              <button
-                type="button"
-                onClick={() => setInspectProject(null)}
-                className="outline-button"
+              <div
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-surface-elevated)] shrink-0"
+                role="group"
+                aria-label="Switch project layout"
               >
-                Close Scroll
-              </button>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {inspectProject.secondaryUrl && (
-                  <a
-                    href={inspectProject.secondaryUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="outline-button text-xs flex items-center gap-1.5"
-                  >
-                    <ExternalLink size={14} className="text-[#e7b73d]" /> {inspectProject.secondaryUrlLabel || 'CoCIS Portal'}
-                  </a>
-                )}
-                {inspectProject.liveUrl && (
-                  <a
-                    href={inspectProject.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="gold-button"
-                  >
-                    <Sparkles size={14} /> Enter Official Portal <ArrowUpRight size={14} />
-                  </a>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setViewMode('bento')}
+                  aria-label="Bento grid view"
+                  aria-pressed={viewMode === 'bento'}
+                  className={`p-2 rounded-lg transition-colors ${
+                    viewMode === 'bento'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                  aria-pressed={viewMode === 'list'}
+                  className={`p-2 rounded-lg transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
+
+          {/* Empty state */}
+          {filteredProjects.length === 0 ? (
+            <div className="rounded-2xl surface-card py-16 px-6 text-center">
+              <p className="font-display text-base font-semibold text-[var(--text-primary)]">
+                No projects match “{searchQuery}”
+              </p>
+              <p className="text-sm text-[var(--text-muted)] mt-1">
+                Try clearing your filter or searching a different keyword.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory('all');
+                  setSearchQuery('');
+                }}
+                className="mt-5 px-4 py-2 rounded-xl text-sm font-medium bg-[var(--accent)] text-white dark:text-[#0c0e12] hover:opacity-90 transition-opacity"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : viewMode === 'bento' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {filteredProjects.map((project, index) => {
+                const isHeroFeature =
+                  index === 0 && activeCategory === 'all' && !searchQuery.trim();
+
+                if (isHeroFeature) {
+                  return (
+                    <article
+                      key={project.id}
+                      className="lg:col-span-2 rounded-2xl surface-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 group"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openInspector(project, 0)}
+                        className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[380px] overflow-hidden bg-[var(--bg-surface-elevated)] text-left"
+                        aria-label={`Inspect ${project.name} screenshots`}
+                      >
+                        <SmartImage
+                          src={project.image}
+                          alt={`${project.name} preview`}
+                          fallbackTitle={project.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
+                        {project.gallery && (
+                          <div className="absolute bottom-4 left-4 text-xs font-medium text-white/95">
+                            {project.gallery.length} system screenshots available
+                          </div>
+                        )}
+                      </button>
+
+                      <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-3">
+                          <span className="font-mono tabular-nums">{project.id}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{project.institution || project.categoryLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{project.status}</span>
+                        </div>
+
+                        <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+                          {project.name}
+                        </h3>
+
+                        <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                          {project.summary}
+                        </p>
+
+                        <div className="mt-4 text-xs text-[var(--text-muted)]">{project.stack}</div>
+
+                        {/* Interactive mini screenshot strip */}
+                        {project.gallery && project.gallery.length > 1 && (
+                          <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
+                            {project.gallery.map((shot, shotIndex) => (
+                              <button
+                                key={shot.src}
+                                type="button"
+                                onClick={() => openInspector(project, shotIndex)}
+                                className="w-16 aspect-[16/10] shrink-0 rounded-md overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--accent)] transition-colors"
+                                aria-label={`Preview ${shot.title}`}
+                              >
+                                <SmartImage
+                                  src={shot.src}
+                                  alt={shot.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-auto pt-7 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openInspector(project, 0)}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-[var(--accent)] text-white dark:text-[#0c0e12] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                          >
+                            <Eye className="w-4 h-4" /> Inspect project
+                          </button>
+
+                          {project.liveUrl && (
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap shrink-0"
+                            >
+                              {project.liveLabel || 'Visit site'}
+                              <ArrowUpRight className="w-4 h-4" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                }
+
+                return (
+                  <article
+                    key={project.id}
+                    className="rounded-2xl surface-card overflow-hidden flex flex-col group"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openInspector(project, 0)}
+                      className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-surface-elevated)] text-left"
+                      aria-label={`Inspect ${project.name}`}
+                    >
+                      <SmartImage
+                        src={project.image}
+                        alt={`${project.name} preview`}
+                        fallbackTitle={project.name}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </button>
+
+                    <div className="p-6 flex flex-col flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] mb-2.5">
+                        <span className="font-mono tabular-nums">{project.id}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{project.categoryLabel}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{project.status}</span>
+                      </div>
+
+                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                        {project.name}
+                      </h3>
+
+                      <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                        {project.summary}
+                      </p>
+
+                      <div className="mt-4 mb-5 text-xs text-[var(--text-muted)]">{project.stack}</div>
+
+                      <div className="mt-auto pt-5 flex items-center justify-between gap-3 hairline-t">
+                        <button
+                          type="button"
+                          onClick={() => openInspector(project, 0)}
+                          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Eye className="w-4 h-4" /> Inspect details
+                        </button>
+
+                        {project.liveUrl ? (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-sm font-medium text-[var(--accent)] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
+                          >
+                            {project.liveLabel || 'Open live'}
+                            <ArrowUpRight className="w-4 h-4" />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-[var(--text-muted)]">In development</span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl surface-card divide-y divide-[var(--border-subtle)] overflow-hidden">
+              {filteredProjects.map((project) => (
+                <div
+                  key={project.id}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface-hover)]/60 transition-colors"
+                >
+                  <div className="flex items-center gap-4 min-w-0">
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] w-6 shrink-0">
+                      {project.id}
+                    </span>
+                    <div className="w-16 aspect-[16/10] rounded-lg overflow-hidden shrink-0 border border-[var(--border-subtle)] hidden sm:block">
+                      <SmartImage
+                        src={project.image}
+                        alt={project.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-display font-semibold text-base text-[var(--text-primary)] truncate">
+                        {project.name}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                        {project.categoryLabel} · {project.status} · {project.stack}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0 pl-10 sm:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => openInspector(project, 0)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Inspect
+                    </button>
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors whitespace-nowrap shrink-0"
+                      >
+                        Open <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 03. Credentials */}
+        <section id="credentials" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-24 hairline-t">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <div className="text-xs font-medium text-[var(--accent)] mb-3">
+                03. Credentials
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] headline-balance">
+                Certifications and coursework
+              </h2>
+            </div>
+            <p className="text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-[40ch]">
+              Preview original PDF documents or download copies directly for verification.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {certificates.map((cert) => (
+              <article
+                key={cert.id}
+                className="rounded-2xl surface-card overflow-hidden flex flex-col group"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveCertificate(cert)}
+                  className="aspect-[16/11] w-full overflow-hidden bg-[var(--bg-surface-elevated)] border-b border-[var(--border-subtle)] text-left"
+                  aria-label={`Preview ${cert.title} certificate`}
+                >
+                  <SmartImage
+                    src={cert.image}
+                    alt={`${cert.issuer} ${cert.title}`}
+                    fallbackTitle={cert.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                </button>
+
+                <div className="p-5 sm:p-6 flex flex-col flex-1">
+                  <div className="text-xs text-[var(--text-muted)] mb-2">
+                    {cert.issuer}
+                    {cert.date ? ` · ${cert.date}` : ''}
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    {cert.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {cert.summary}
+                  </p>
+                  {cert.certId && (
+                    <div className="mt-3 font-mono text-[11px] text-[var(--text-muted)] truncate">
+                      ID: {cert.certId}
+                    </div>
+                  )}
+
+                  <div className="mt-auto pt-5 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCertificate(cert)}
+                      className="text-sm font-medium text-[var(--accent)] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
+                    >
+                      Preview PDF
+                    </button>
+                    <a
+                      href={assetUrl(cert.pdf)}
+                      download
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Download
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 04. Contact */}
+        <section id="contact" className="max-w-[1200px] mx-auto px-5 sm:px-8 py-16 sm:py-24 hairline-t">
+          <div className="rounded-3xl surface-card p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7">
+              <div className="text-xs font-medium text-[var(--accent)] mb-3">04. Contact</div>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)] headline-balance">
+                Let’s build something meaningful.
+              </h2>
+              <p className="mt-4 text-base text-[var(--text-secondary)] leading-relaxed max-w-[52ch]">
+                Open to software engineering collaborations, research initiatives, embedded systems
+                projects, and thoughtful product work.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[var(--accent)] text-white dark:text-[#0c0e12] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                >
+                  <Mail className="w-4 h-4" /> Send an email
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => copyText(profile.email, 'Email address copied', 'email')}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {copiedKey === 'email' ? (
+                    <>
+                      <Check className="w-4 h-4 text-[var(--accent)]" /> Copied email
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" /> Copy email
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+              <a
+                href={profile.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="py-4 flex items-center justify-between gap-4 hover:text-[var(--accent)] transition-colors"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Github className="w-4 h-4 text-[var(--text-muted)]" /> GitHub
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-mono">
+                  Kizitofahad-rgb <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </a>
+
+              <a
+                href={profile.linkedinUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="py-4 flex items-center justify-between gap-4 hover:text-[var(--accent)] transition-colors"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Linkedin className="w-4 h-4 text-[var(--text-muted)]" /> LinkedIn
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-mono">
+                  Connect <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => copyText(window.location.href, 'Portfolio URL copied', 'site')}
+                className="w-full py-4 flex items-center justify-between gap-4 text-left hover:text-[var(--accent)] transition-colors"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  {copiedKey === 'site' ? (
+                    <Check className="w-4 h-4 text-[var(--accent)]" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-[var(--text-muted)]" />
+                  )}
+                  Share portfolio
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">
+                  {copiedKey === 'site' ? 'Link copied' : 'Copy URL'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                className="w-full py-4 flex items-center justify-between gap-4 text-left hover:text-[var(--accent)] transition-colors"
+              >
+                <span className="flex items-center gap-3 text-sm font-medium">
+                  <Search className="w-4 h-4 text-[var(--text-muted)]" /> Command menu
+                </span>
+                <kbd className="font-mono text-[11px] px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]">
+                  ⌘K
+                </kbd>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-10 hairline-t flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
+        <div>
+          © {profile.year} {profile.name} · {profile.location}
         </div>
-      )}
-    </main>
+        <div className="flex items-center gap-5">
+          <a href="#projects" className="hover:text-[var(--text-primary)] transition-colors">
+            Projects
+          </a>
+          <a href="#credentials" className="hover:text-[var(--text-primary)] transition-colors">
+            Credentials
+          </a>
+          <a
+            href="#top"
+            className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors"
+          >
+            Back to top <ArrowUpRight className="w-3 h-3" />
+          </a>
+        </div>
+      </footer>
+
+      {/* Interactive Modals */}
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        audioOn={audioOn}
+        onToggleAudio={toggleAudio}
+        onInspectProject={(project) => setInspectProject(project)}
+        onViewCertificate={(cert) => setActiveCertificate(cert)}
+        onCopyText={(val, label) => copyText(val, label)}
+      />
+
+      <ProjectInspectorModal
+        project={inspectProject}
+        initialGalleryIndex={inspectGalleryStart}
+        onClose={() => setInspectProject(null)}
+      />
+
+      <CertificateModal
+        certificate={activeCertificate}
+        onClose={() => setActiveCertificate(null)}
+        onCopyText={(val, label) => copyText(val, label)}
+      />
+
+      <Toaster
+        position="bottom-center"
+        theme={isDark ? 'dark' : 'light'}
+        toastOptions={{
+          style: {
+            background: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-strong)',
+          },
+        }}
+      />
+    </div>
   );
 }
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={AppShell} />
+      <Route path="/" component={PortfolioHome} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function App() {
+export default function App() {
   const raw = import.meta.env.BASE_URL || '';
   const routerBase = raw === '/' || raw === './' || raw === '.' ? '' : raw.replace(/\/$/, '');
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={routerBase}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <WouterRouter base={routerBase}>
+        <Router />
+      </WouterRouter>
+    </ErrorBoundary>
   );
 }
-
-export default App;
